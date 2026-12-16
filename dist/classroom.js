@@ -231,7 +231,7 @@ function initErEditor(week) {
       if(model.nodes.some(node=>node.id===previous))select.value=previous;
     }
     board.dataset.empty=model.nodes.length ? '' : 'Add an entity to begin.';
-    manager.innerHTML='<h4>Entities</h4>'+model.nodes.map((node,i)=>'<form data-entity="'+i+'"><input required name="name" maxlength="40" aria-label="Entity name" value="'+escapeHtml(node.name)+'"><input name="attributes" maxlength="400" aria-label="Attributes, separated by comma" value="'+escapeHtml(node.attributes.join(', '))+'"><button>Save entity</button></form>').join('')+
+    manager.innerHTML='<h4>Entities</h4><button type="button" data-clear-er'+(model.nodes.length||model.edges.length?'':' disabled')+'>Clear all</button>'+model.nodes.map((node,i)=>'<form data-entity="'+i+'"><input required name="name" maxlength="40" aria-label="Entity name" value="'+escapeHtml(node.name)+'"><input name="attributes" maxlength="400" aria-label="Attributes, separated by comma" value="'+escapeHtml(node.attributes.join(', '))+'"><button>Save entity</button><button type="button" data-delete-entity="'+i+'">Delete entity</button></form>').join('')+
       '<h4>Relationships</h4>'+model.edges.map((edge,i)=>'<form data-edge="'+i+'"><span>'+escapeHtml(model.nodes.find(node=>node.id===edge.from)?.name||'')+' ↔ '+escapeHtml(model.nodes.find(node=>node.id===edge.to)?.name||'')+'</span><input name="label" required maxlength="45" aria-label="Relationship label" value="'+escapeHtml(edge.label)+'"><button>Save relationship</button><button type="button" data-delete="'+i+'">Delete relationship</button></form>').join('')+
       (model.edges.length?'':'<p>No relationships yet.</p>');
   }
@@ -251,6 +251,17 @@ function initErEditor(week) {
     save();refresh();
   };
   manager.onclick=event=>{
+    if(event.target.closest('[data-clear-er]')) {
+      if(!confirm('Clear the entire ER diagram? This removes all entities and relationships.'))return;
+      model.nodes.length=0;model.edges.length=0;save();refresh();return;
+    }
+    const entityButton=event.target.closest('[data-delete-entity]');
+    if(entityButton) {
+      const i=Number(entityButton.dataset.deleteEntity),node=model.nodes[i];
+      if(!node || !confirm('Delete '+node.name+' and its connected relationships?'))return;
+      model.nodes.splice(i,1);model.edges=model.edges.filter(edge=>edge.from!==node.id && edge.to!==node.id);
+      save();refresh();return;
+    }
     const button=event.target.closest('[data-delete]');
     if(!button)return;
     model.edges.splice(Number(button.dataset.delete),1);
@@ -284,7 +295,7 @@ function initErEditor(week) {
     event.preventDefault();
     const values=new FormData(edgeForm);
     const from=values.get('from'),to=values.get('to'),label=values.get('label').trim();
-    if(!from || from===to || !label || model.edges.length>=40)return;
+    if(!from || !to || from===to || !label || model.edges.length>=40)return;
     model.edges.push({from,to,label});save();refresh();
   };
   document.querySelector('#save-svg').onclick=()=>saveFile('ER_diagram.svg',erSvg(model,viewport),'image/svg+xml');
