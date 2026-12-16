@@ -10,9 +10,9 @@ const redirectUri = origin+'/auth/google/callback';
 const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 const clientId = process.env.GOOGLE_CLIENT_ID;
 const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-if (!adminEmail || !clientId || !clientSecret) throw new Error('Set ADMIN_EMAIL, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.');
+if (!adminEmail) throw new Error('Set ADMIN_EMAIL.');
 if (!usingHttps && !['localhost','127.0.0.1'].includes(new URL(origin).hostname)) throw new Error('Use an HTTPS APP_URL in production.');
-const google = new OAuth2Client(clientId,clientSecret,redirectUri);
+const google = clientId && clientSecret ? new OAuth2Client(clientId,clientSecret,redirectUri) : null;
 const {sqlite,db} = openDatabase(process.env.DATABASE_PATH || './data/rdbms.sqlite');
 importConfiguredRoster(sqlite,process.env.STUDENT_ROSTER_JSON,adminEmail);
 const sessionName = usingHttps?'__Host-rdbms-session':'rdbms-session';
@@ -43,6 +43,9 @@ async function route(request,body) {
   const path=url.pathname;
   const cookies=readCookies(request.headers.cookie);
   if (path==='/health' && request.method==='GET') return new Response('ok');
+  if (!google && (path==='/' || path.startsWith('/auth/'))) {
+    return new Response('RDBMS Skills is online. Google sign-in setup is pending.', {status:503,headers:{'cache-control':'no-store','content-type':'text/plain; charset=utf-8'}});
+  }
   if (path==='/auth/google' && request.method==='GET') {
     const state=random(),nonce=random(),verifier=random();
     const destination=google.generateAuthUrl({scope:['openid','email'],state,nonce,prompt:'select_account',
