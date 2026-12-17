@@ -1,0 +1,13 @@
+{
+  "name": "rdbms-skills",
+  "main": "worker/cloudflare.mjs",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rdbms-skills-db",
+      "database_id": "1ed98436-0753-4ce3-afcb-f0ba6f7e536e"
+    }
+  ]
+}
