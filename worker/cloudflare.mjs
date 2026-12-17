@@ -1,0 +1,1 @@
+export default { async fetch(request, env) { return new Response('RDBMS Skills: secure migration in progress. Please use the existing Railway portal.', {status:503,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store','retry-after':'3600'}}); } };
